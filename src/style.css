@@ -1,0 +1,96 @@
+/* Minimal starter styles; replace freely. */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+nav ul {
+  display: flex;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.season-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.season-picker {
+  flex-wrap: wrap;
+}
+
+.season-picker select,
+.season-picker input,
+.season-picker button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}
+
+.season-picker input {
+  width: 5rem; /* fits "500" plus the number spinner */
+}
+
+/* The rank is its own column: list markers disappear under display: flex. */
+.rankings {
+  padding: 0;
+  list-style: none;
+}
+
+.rankings li {
+  display: flex;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.rankings .rank {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rankings li {
+  align-items: center;
+}
+
+/* Fixed-size box so names line up whether or not a logo loads. */
+.rankings .logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.rankings .logo img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.rankings .team {
+  flex: 1;
+}
+
+.rankings .elo {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.message {
+  font-style: italic;
+}
+
+footer {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Real NCAA Football Top 25</title>
+    <link href="style.css" rel="stylesheet" />
+    <script src="script.js" defer></script>
+  </head>
+
+  <body>
+    <header>
+      <h1>The Real NCAA Football Top 25</h1>
+    </header>
+    <main>
+      <nav>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">What is this?</a></li>
+          <li><a href="contact.html">Contact Information</a></li>
+        </ul>
+      </nav>
+      <div aria-live="polite">
+        <h1>What is this?</h1>
+        <p>Many people have decried the evils of the College Football Playoff Committee for ridiculous rankings established in secret meetings. They argue the CFP Committee unfairly favors SEC teams over ACC and Big XII teams so that ESPN makes more TV revenue. To be fair, this isn't a completely absurd claim.</p>
+        <p>But one of the major problems we have in college football is our lack of data. We get twelve games. Twelve games to decide the best 25 teams. Or hell, to even properly rank them. This contributes to the perceived randomness in college football: 8-4 Auburn can look like absolute ass one week, then take down undefeated Georgia the next. We can argue about statistics all day, but the problem will always remain that we don't have enough data.</p>
+        <h2>Introducing the CFB Elo System</h2>
+        <p>If you're curious about reading more about the elo system, you can read the Wikipedia article <a href="https://en.wikipedia.org/wiki/Elo_rating_system">here.</a></p>
+        <p>An elo rating is a rating of a team or player, not to be taken in a vacuum. Paired against another team's elo, it predicts the likelihood that team A will beat team B based on a couple of formulas.</p>
+        <p>This is not the first attempt at rating teams on an elo system. I was inspired by <a href="https://youtu.be/1CsCO8uqzzU">this video</a> from JackPG on YouTube to create a website that automatically calculates. I use the initial points system from that video.</p>
+        <p>Power-conference teams (Notre Dame + the power 4) begin with an elo of 1000. G6 (or 5 pre-2024) teams begin with a rating of 650. FCS teams begin with a rating of 250. JackGP's system is pretty effective, so it's what I'll be using here.</p>
+        <p>The one thing I disagree with about  JackPG's video is this: don't change elo to reflect how well a team does later. I believe this is an unfair representation of what a loss actually means. A team that starts 0-4 is clearly not the same team that finishes 8-4. When a team loses to that 0-4 team, they should be penalized as though they lost to an 0-4 team. If they beat a 7-4 team, they should be rewarded for beating a 7-4 team. The team that lost from the first example should not have its elo inflated because our subject team finished 8-0.</p>
+        <p>But like I said, college football is filled with randomness. Don't take these numbers as gospel, as you wouldn't take raw stats as gospel. Even though some of these kids are upwards of 25, they are still people, and people have off-games. (Notably, the Texas Longhorns are completely different when Arch Manning is slinging the football versus when he's fumbling it.)</p>
+        <p>This code and is provided under the GPLv3, which ensures that everyone using it can modify, share, or otherwise use it with proper credit. It does not permit selling it as a product. <a href="">The full lisence is included in the github repository.</a></p>
+      </div>
+    </main>
+    <footer>
+      <p>This website is maintained by Micajah Bullard</p>
+      <p><a href="mailto:cage@cagebullard.net">cage@cagebullard.net</a></p>
+    </footer>
+  </body>
+
+</html>

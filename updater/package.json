@@ -1,0 +1,17 @@
+{
+  "name": "elo-updater",
+  "version": "1.0.0",
+  "description": "Weekly job that updates the real NCAA top 25 Elo ratings",
+  "main": "index.js",
+  "scripts": {
+    "start": "TZ=UTC node index.js",
+    "once": "TZ=UTC node index.js --once",
+    "test": "node --test"
+  },
+  "author": "cage",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "croner": "^11.1.0",
+    "mariadb": "^3.5.5"
+  }
+}

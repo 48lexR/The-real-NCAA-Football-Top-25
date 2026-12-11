@@ -1,0 +1,51 @@
+# Design
+
+## NCAA-API
+
+Provided under the MIT lisence by henrygd on github.
+
+## MariaDB database
+
+The database stores metadata, including Elo, about a team. It has two tables:
+
+teams( id, name, slug, year, conference, division, elo, updated )
+
+games( game_id, year, played_at, home_team_id, away_team_id, home_score, away_score, home_elo_before, home_elo_after, away_elo_before, away_elo_after, processed )
+
+teams holds one row per team per season. division is FBS or FCS, set by the background thread from the team's conference. slug is ncaa-api's URL name for the team (e.g. miami-fl), which names its logo. games records every game the background thread has applied, so no game is ever counted twice, and keeps each team's Elo before and after the game as an audit trail.
+
+The schema is created by the scripts in db/init the first time the database starts. Changes to an existing database are in db/migrations and are run by hand, in order. The app connects with a read-only user; the background thread uses the read/write user.
+
+## Background Thread
+
+The background thread will update data, week by week, using the ncaa-api from henrygd. It runs every Monday at 06:00 Eastern, and once at startup to catch up on anything missed. Each run applies every final game of the season that is not yet in the games table, oldest first, in a single transaction.
+
+Teams start each season at an Elo set by their tier in that season:
+
+| Tier | Starting Elo | Through 2023 | From 2024 |
+|---|---|---|---|
+| Power | 1000 | Power Five: ACC, Big Ten, Big 12, SEC, Pac-12 | Power Four: ACC, Big Ten, Big 12, SEC |
+| Group | 650 | Group of Five: American, C-USA, MAC, Mountain West, Sun Belt | Group of Six: the Group of Five plus the Pac-12 |
+| FCS | 250 | All FCS conferences | All FCS conferences |
+
+Notre Dame starts in the power tier; every other FBS independent starts in the group tier. Ratings do not carry over: every team starts each season at its tier's starting Elo.
+
+A team's tier comes from its conference that season. Games against teams outside FBS and FCS (Division II and below) are ignored. Teams are identified by the short name ncaa-api reports.
+
+Only seasons from 2021 on are supported. For 2020 and earlier, ncaa-api reports each team's current conference rather than the one it played in that season, which would put teams in the wrong tier.
+
+After changing these rules, recalculate a season with `node index.js --once --rebuild` (set SEASON for a past season).
+
+As a reminder, the Elo formulae are as such:
+
+E(A) = 1/(1 + 10^((R(B)-R(A))/400)
+
+R'(A) = R(A) + 32 (S(A) - E(A))
+
+## App
+
+The app returns data in a RESTFUL api. It is read-only and allows each visitor (by IP address) at most 4 requests per second; more get a 429 response.
+
+## Proxy
+
+The proxy is nginx. It serves the static frontend in src (plain HTML, CSS and JavaScript) and forwards requests under /api/ to the app. It also serves team logos at /logos/<slug>.svg from ncaa-api, through a local cache; logos are not rate limited, since a page shows many at once.
