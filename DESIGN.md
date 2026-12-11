@@ -48,4 +48,10 @@ The app returns data in a RESTFUL api. It is read-only and allows each visitor (
 
 ## Proxy
 
-The proxy is nginx. It serves the static frontend in src (plain HTML, CSS and JavaScript) and forwards requests under /api/ to the app. It also serves team logos at /logos/<slug>.svg from ncaa-api, through a local cache; logos are not rate limited, since a page shows many at once.
+The proxy is nginx. It serves the static frontend in src (plain HTML, CSS and JavaScript) and forwards requests under /api/ to the app. It also serves team logos at /logos/<slug>.svg from ncaa-api, through a local cache; logos are not rate limited, since a page shows many at once. The site is served over HTTPS only: port 80 answers Let's Encrypt's domain checks and redirects everything else to HTTPS, and HTTPS responses tell browsers to stay on HTTPS (HSTS). The proxy reloads itself when the certificate changes.
+
+## TLS
+
+The certbot container gets the site's certificate from Let's Encrypt and hands it to the proxy. On startup it writes a temporary self-signed certificate if there is none yet, so the proxy can start; waits until the proxy serves its challenge files on port 80; then requests a certificate, or keeps the current one if it is not due. It checks for renewal every 12 hours, and renews when Let's Encrypt advises. It is configured by DOMAINS, LETSENCRYPT_EMAIL and LETSENCRYPT_STAGING in .env. Changing DOMAINS or switching staging off gets a new certificate on the next restart.
+
+Only the proxy is reachable from outside (ports 80 and 443); every other service, including ncaa-api, is internal.
