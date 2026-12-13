@@ -5,12 +5,14 @@ services:
     container_name: "proxy"
     restart: "unless-stopped"
     ports:
-      - 80:80      # Let's Encrypt checks + redirect to HTTPS only
-      - 443:443
-    entrypoint: ["/bin/sh", "/start.sh"]   # nginx, plus a reload when the certificate changes
+      - 80:80      # TLS on: Let's Encrypt checks + redirect to HTTPS. TLS off: the site.
+      - 443:443    # TLS on only
+    entrypoint: ["/bin/sh", "/start.sh"]   # picks HTTP or HTTPS config; reloads when the certificate changes
+    environment:
+      DOMAINS: ${DOMAINS:-}            # empty = TLS off (local development)
     volumes:
       - ./src:/usr/share/nginx/html:ro,z
-      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ./proxy/conf:/etc/nginx/site:ro,z
       - ./proxy/start.sh:/start.sh:ro,z
       - tls-certs:/etc/nginx/certs:ro
       - certbot-webroot:/var/www/certbot:ro
@@ -18,7 +20,7 @@ services:
       app:
         condition: service_started
       certbot:
-        condition: service_healthy     # a certificate (at least a temporary one) exists
+        condition: service_healthy     # a certificate (at least a temporary one) exists, or TLS is off
 
   certbot:
     image: "certbot/certbot:v5.11.0"
@@ -26,8 +28,8 @@ services:
     restart: "unless-stopped"
     entrypoint: ["/bin/sh", "/certbot-entrypoint.sh"]
     environment:
-      DOMAINS: ${DOMAINS}
-      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+      DOMAINS: ${DOMAINS:-}            # empty = TLS off; this container then idles
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
       LETSENCRYPT_STAGING: ${LETSENCRYPT_STAGING:-0}
       PROXY_URL: http://proxy
     volumes:

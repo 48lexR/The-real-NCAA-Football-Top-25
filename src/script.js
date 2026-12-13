@@ -175,4 +175,34 @@ const init = () => {
   show(fromUrl());
 };
 
-init();
+const NAV_LINKS = [
+  { name: 'Home', href: 'index.html' },
+  { name: 'What is this?', href: 'about.html' },
+  { name: 'Contact Information', href: 'contact.html' },
+  { name: 'Privacy Policy', href: 'privacy.html' },
+];
+
+// Builds the same menu on every page, marking the page you're on.
+const loadNavbar = () => {
+  const navbar = document.getElementById('nav');
+  if (!navbar) return;
+
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const list = document.createElement('ul');
+
+  for (const { name, href } of NAV_LINKS) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = name;
+    if (href === page) link.setAttribute('aria-current', 'page');
+    item.append(link);
+    list.append(item);
+  }
+
+  navbar.replaceChildren(list);
+};
+
+loadNavbar();
+// Only the home page has the rankings form.
+if (document.getElementById('season-form')) init();

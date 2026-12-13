@@ -52,6 +52,8 @@ The proxy is nginx. It serves the static frontend in src (plain HTML, CSS and Ja
 
 ## TLS
 
-The certbot container gets the site's certificate from Let's Encrypt and hands it to the proxy. On startup it writes a temporary self-signed certificate if there is none yet, so the proxy can start; waits until the proxy serves its challenge files on port 80; then requests a certificate, or keeps the current one if it is not due. It checks for renewal every 12 hours, and renews when Let's Encrypt advises. It is configured by DOMAINS, LETSENCRYPT_EMAIL and LETSENCRYPT_STAGING in .env. Changing DOMAINS or switching staging off gets a new certificate on the next restart.
+TLS is on when DOMAINS is set in .env, and off when it is empty (local development). With TLS off, the proxy serves plain HTTP on port 80 (proxy/conf/http.conf, with no redirect and no HSTS), and the certbot container only reports healthy. The proxy's start.sh picks proxy/conf/https.conf or http.conf; both include the same site (proxy/conf/site.inc).
+
+With TLS on, the certbot container gets the site's certificate from Let's Encrypt and hands it to the proxy. On startup it writes a temporary self-signed certificate if there is none yet, so the proxy can start; waits until the proxy serves its challenge files on port 80; then requests a certificate, or keeps the current one if it is not due. It checks for renewal every 12 hours, and renews when Let's Encrypt advises. It is configured by DOMAINS, LETSENCRYPT_EMAIL and LETSENCRYPT_STAGING in .env. Changing DOMAINS or switching staging off gets a new certificate on the next restart.
 
 Only the proxy is reachable from outside (ports 80 and 443); every other service, including ncaa-api, is internal.

@@ -13,9 +13,13 @@
 # The proxy watches /certs and reloads nginx when the files change, so this
 # container never needs access to the Docker socket.
 #
+# With DOMAINS empty, TLS is off (local development): this container does
+# nothing but report healthy, and the proxy serves plain HTTP.
+#
 # Settings (environment):
-#   DOMAINS             required  comma-separated; the first names the certificate
-#   LETSENCRYPT_EMAIL   required  expiry and account notices from Let's Encrypt
+#   DOMAINS             optional  comma-separated; the first names the certificate.
+#                                 Empty = TLS off.
+#   LETSENCRYPT_EMAIL   required with DOMAINS  expiry and account notices
 #   LETSENCRYPT_STAGING optional  1 = untrusted test certificates (no rate limits)
 #   ACME_SERVER         optional  a different ACME directory URL (used for testing)
 #   PROXY_URL           optional  how to reach the proxy's port 80 (default http://proxy)
@@ -29,20 +33,31 @@ STAGING="${LETSENCRYPT_STAGING:-0}"
 PROXY_URL="${PROXY_URL:-http://proxy}"
 RENEW_INTERVAL="${RENEW_INTERVAL:-43200}"
 
+log() { echo "[certbot] $(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
+
+# Idles until stopped. Exiting would make Docker restart this container.
+idle() {
+  trap 'exit 0' TERM INT
+  while :; do sleep 3600 & wait $!; done
+}
+
+if [ -z "$DOMAINS" ]; then
+  log "DOMAINS is empty: TLS is off, nothing to do"
+  touch /tmp/ready  # healthcheck: the proxy may start now
+  idle
+fi
+
 WEBROOT=/var/www/certbot
 CERTS=/certs
 CONFIGURED=1
-if [ -z "$DOMAINS" ] || [ -z "$LETSENCRYPT_EMAIL" ]; then
+if [ -z "$LETSENCRYPT_EMAIL" ]; then
   # Don't crash-loop: the proxy waits for this container, so the whole site
   # would stay down. Serve the temporary certificate and say what's missing.
   CONFIGURED=0
-  DOMAINS="${DOMAINS:-localhost}"
 fi
 PRIMARY="${DOMAINS%%,*}"
 LIVE="/etc/letsencrypt/live/$PRIMARY"
 REQUEST_FILE=/etc/letsencrypt/.requested   # what the current certificate was requested with
-
-log() { echo "[certbot] $(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
 
 # Copies the certificate into /certs. Writes to temporary names and renames,
 # so the proxy never sees a half-written pair. The key goes in last-but-one
@@ -73,10 +88,9 @@ fi
 touch /tmp/ready  # healthcheck: the proxy may start now
 
 if [ "$CONFIGURED" = 0 ]; then
-  log "ERROR: DOMAINS and LETSENCRYPT_EMAIL must both be set (see .env.example)."
-  log "Serving a temporary self-signed certificate until they are; then restart this container."
-  trap 'exit 0' TERM INT
-  while :; do sleep 3600 & wait $!; done
+  log "ERROR: DOMAINS is set but LETSENCRYPT_EMAIL is not (see .env.example)."
+  log "Serving a temporary self-signed certificate until it is; then restart this container."
+  idle
 fi
 
 # --- 2. wait for the proxy ----------------------------------------------------
