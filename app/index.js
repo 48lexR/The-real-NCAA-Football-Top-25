@@ -6,8 +6,11 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const mariadb = require('mariadb');
+const { createUpstream, buildScoreboard } = require('./scoreboard');
 
 const PORT = process.env.PORT || 8080;
+const NCAA_API_URL = (process.env.NCAA_API_URL || 'http://ncaa-api:3000').replace(/\/+$/, '');
+const ncaaApi = createUpstream(NCAA_API_URL);
 const RATE_LIMIT_PER_SECOND = Number(process.env.RATE_LIMIT_PER_SECOND) || 4;
 
 // ---------------------------------------------------------------------------
@@ -150,6 +153,38 @@ api.get('/rankings', async (req, res) => {
     [year, ...division.params, limit],
   );
   res.json(rows.map((team, i) => ({ rank: i + 1, ...team })));
+});
+
+// GET /scoreboard?division=FBS&week=16: the current season's games that
+// haven't finished, each team with its Elo and its chance of winning. week is
+// ncaa-api's week number; omitted, the first week from now with games to play.
+// Responses list the season's weeks for a picker. Schedule data comes from
+// ncaa-api (cached briefly in app/scoreboard.js), so this can answer 502.
+api.get('/scoreboard', async (req, res) => {
+  const division = divisionFilter(req.query.division).params[0] ?? 'FBS';
+  let week = null;
+  if (req.query.week !== undefined && req.query.week !== '') {
+    week = Number(req.query.week);
+    if (!Number.isInteger(week) || week < 1 || week > 99) {
+      throw new HttpError(400, 'week must be an integer from 1 to 99');
+    }
+  }
+
+  const loadElo = (season, names) => pool.query(
+    'SELECT name, elo FROM teams WHERE year = ? AND name IN (?)',
+    [season, names],
+  );
+
+  let board;
+  try {
+    board = await buildScoreboard({ get: ncaaApi, loadElo, division, week });
+  } catch (err) {
+    if (err instanceof HttpError || err.sqlState) throw err; // the database's own errors stay 500s
+    console.error('Scoreboard: ncaa-api request failed:', err.message);
+    throw new HttpError(502, 'The game schedule is unavailable right now.');
+  }
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(board);
 });
 
 app.use('/api/v1', api);

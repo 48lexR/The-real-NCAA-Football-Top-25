@@ -94,3 +94,218 @@ footer {
   margin-top: 2rem;
   font-size: 0.875rem;
 }
+
+/* --- Scoreboard ------------------------------------------------------------ */
+
+:root {
+  --sb-border: rgb(128 128 128 / 0.35);
+  --sb-away: #3b6fd4;
+  --sb-home: #d4843b;
+  --sb-live: #c62828;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sb-away: #7ea6f0;
+    --sb-home: #f0b27e;
+    --sb-live: #ef5350;
+  }
+}
+
+.games {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Away team | the numbers | home team. */
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--sb-border);
+  border-radius: 0.75rem;
+}
+
+/* --- The teams, at the edges --- */
+
+.sb-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+/* Fixed-size box, so a missing logo doesn't move anything. */
+.game .logo {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 0.25rem;
+}
+
+.game .logo img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.sb-name {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sb-team.favorite .sb-name {
+  font-weight: 700;
+}
+
+.sb-conference {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* Records sit after the name and the conference, quieter than either. */
+.sb-record {
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.sb-name .sb-record {
+  font-size: 0.875em;
+}
+
+.poll-rank {
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+
+.tag {
+  font-size: 0.7rem;
+  line-height: 1.4;
+  padding: 0 0.4rem;
+  border: 1px solid var(--sb-border);
+  border-radius: 0.25rem;
+}
+
+/* The Away/Home tags share their side's colour with its chance to win. */
+.sb-team.away .tag {
+  color: var(--sb-away);
+  border-color: currentColor;
+}
+
+.sb-team.home .tag {
+  color: var(--sb-home);
+  border-color: currentColor;
+}
+
+.tag.live {
+  color: var(--sb-live);
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+/* --- The numbers, in the middle --- */
+
+.sb-center {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.game-meta {
+  margin: 0 0 0.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+/* away value | label | home value: each value sits on its team's side. */
+.sb-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-away {
+  text-align: left;
+}
+
+.sb-home {
+  text-align: right;
+}
+
+.sb-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  text-align: center;
+}
+
+.sb-chance .sb-away,
+.sb-chance .sb-home,
+.sb-score .sb-away,
+.sb-score .sb-home {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* The favourite's chance in its colour; the underdog's dimmed. */
+.sb-chance.away-favored .sb-away { color: var(--sb-away); }
+.sb-chance.home-favored .sb-home { color: var(--sb-home); }
+.sb-chance.away-favored .sb-home,
+.sb-chance.home-favored .sb-away { opacity: 0.6; }
+
+.sb-stakes {
+  font-size: 0.85rem;
+}
+
+#scoreboard-form select {
+  max-width: 100%;
+}
+
+/* Phones: smaller logos and numbers so the three columns still fit. */
+@media (max-width: 30rem) {
+  .game {
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+  }
+
+  .game .logo,
+  .game .logo img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sb-name {
+    font-size: 0.875rem;
+  }
+
+  .sb-row {
+    gap: 0.35rem;
+  }
+
+  .sb-label {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .sb-chance .sb-away,
+  .sb-chance .sb-home,
+  .sb-score .sb-away,
+  .sb-score .sb-home {
+    font-size: 1.2rem;
+  }
+
+  .sb-stakes {
+    font-size: 0.75rem;
+  }
+}

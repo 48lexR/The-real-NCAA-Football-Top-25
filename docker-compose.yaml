@@ -54,11 +54,14 @@ services:
       DB_NAME: ${MARIADB_DATABASE}
       DB_USER: ${API_DB_USER}
       DB_PASSWORD: ${API_DB_PASSWORD}
+      NCAA_API_URL: http://ncaa-api:3000   # the scoreboard's schedule
     expose:
       - 8080
     depends_on:
       database:
         condition: service_healthy
+      ncaa-api:
+        condition: service_started
 
   elo-updater:
     build: ./updater
@@ -107,7 +110,7 @@ services:
     image: 'henrygd/ncaa-api'
     container_name: 'ncaa-api'
     restart: 'unless-stopped'
-    # Not published on the host: only the updater and the proxy use it, over
+    # Not published on the host: only the updater, the app and the proxy use it, over
     # the internal network. A published port would bypass HTTPS.
     expose:
       - 3000

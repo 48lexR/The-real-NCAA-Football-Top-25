@@ -50,4 +50,12 @@ location /logos/ {
 
 location / {
     try_files $uri $uri/ =404;
+
+    # The site's HTML, CSS and JavaScript: browsers may keep a copy, but must
+    # check it is current (a cheap 304) before using it. Without this they
+    # guess a lifetime from Last-Modified and can pair new HTML/JS with a
+    # stale stylesheet after a deploy.
+    add_header Cache-Control "no-cache" always;
+    # add_header in a location replaces the server's, so repeat HSTS here.
+    add_header Strict-Transport-Security $hsts always;
 }
