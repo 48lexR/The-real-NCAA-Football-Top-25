@@ -35,7 +35,7 @@ Please fork this repository and create a new branch for the features you want to
 
 The following planned features are listed in no particular order.
 
-1. A head-to-head page that calculates the likelihood of one team beating another at any given time.
+~~1. A head-to-head page that calculates the likelihood of one team beating another at any given time.~~ Added: Dec 15, 2026
 2. Add a redis cache
 3. Add a scoreboard with Elos and likelihoods
 4. A conference-by-conference visualization of Elo distribution.
