@@ -37,8 +37,11 @@ The following planned features are listed in no particular order.
 
 1. A head-to-head page that calculates the likelihood of one team beating another at any given time. 
 2. Add a redis cache
-~~3. Add a scoreboard with Elos and likelihoods~~ Added: Dec 15, 2026
-4. A conference-by-conference visualization of Elo distribution.
+3. A conference-by-conference visualization of Elo distribution.
+
+## Added features
+* Add a scoreboard with Elos and likelihoods
+  * Added: Dec 15, 2026
 
 ## Known Issues
 
