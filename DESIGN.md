@@ -59,3 +59,11 @@ TLS is on when DOMAINS is set in .env, and off when it is empty (local developme
 With TLS on, the certbot container gets the site's certificate from Let's Encrypt and hands it to the proxy. On startup it writes a temporary self-signed certificate if there is none yet, so the proxy can start; waits until the proxy serves its challenge files on port 80; then requests a certificate, or keeps the current one if it is not due. It checks for renewal every 12 hours, and renews when Let's Encrypt advises. It is configured by DOMAINS, LETSENCRYPT_EMAIL and LETSENCRYPT_STAGING in .env. Changing DOMAINS or switching staging off gets a new certificate on the next restart.
 
 Only the proxy is reachable from outside (ports 80 and 443); every other service, including ncaa-api, is internal.
+
+## Mastodon bot
+
+Off by default: the gotosocial and mastodon-bot services are in the "mastodon" Compose profile, which is on when COMPOSE_PROFILES includes it.
+
+GoToSocial is a small ActivityPub server, kept in SQLite in the gotosocial volume. Its host is SOCIAL_HOST (default: the first of DOMAINS, or localhost), and it uses https when TLS is on. gotosocial/start.sh works these out, starts the server, and creates and confirms the bot's account once the server answers. GoToSocial can't run under a subpath, so it shares the site's host. The proxy sends it only the paths other servers and visitors need: /.well-known/webfinger, host-meta and nodeinfo, /nodeinfo/, /users/, /@, /fileserver/ and /assets/ (proxy/conf/gotosocial.inc, included only when the profile is on). Its client API is not exposed, since /api/v1/ belongs to the app.
+
+The bot (mastodon-bot) talks to GoToSocial over the internal network. GoToSocial has no command for issuing access tokens, so the bot gets one through the usual OAuth steps: it registers an app, signs in with the account's email and password, approves the app, and trades the code for a token. The token is kept in the mastodon-bot volume, and the bot only signs in again if it is rejected. On start it marks the account as a bot and sets its profile. Every Monday at 09:00 Eastern, three hours after the Elo update, it fetches /api/v1/rankings?limit=10 from the app and posts the list publicly with a link to the site.

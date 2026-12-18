@@ -10,6 +10,7 @@ services:
     entrypoint: ["/bin/sh", "/start.sh"]   # picks HTTP or HTTPS config; reloads when the certificate changes
     environment:
       DOMAINS: ${DOMAINS:-}            # empty = TLS off (local development)
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}   # "mastodon" = also route to GoToSocial
     volumes:
       - ./src:/usr/share/nginx/html:ro,z
       - ./proxy/conf:/etc/nginx/site:ro,z
@@ -117,8 +118,59 @@ services:
     # environment:
     #   - NCAA_HEADER_KEY=custom-header-value # optional
 
+  # --- Mastodon bot: off unless COMPOSE_PROFILES includes "mastodon" ----------
+
+  gotosocial:
+    image: "superseriousbusiness/gotosocial:0.22.6"
+    container_name: "gotosocial"
+    restart: "unless-stopped"
+    profiles: ["mastodon"]
+    entrypoint: ["/bin/sh", "/start.sh"]   # sets host/protocol, creates the bot's account
+    environment:
+      DOMAINS: ${DOMAINS:-}
+      SOCIAL_HOST: ${SOCIAL_HOST:-}        # empty = first of DOMAINS, or localhost
+      MASTODON_BOT_USERNAME: ${MASTODON_BOT_USERNAME:-top25}
+      MASTODON_BOT_EMAIL: ${MASTODON_BOT_EMAIL:-}
+      MASTODON_BOT_PASSWORD: ${MASTODON_BOT_PASSWORD:-}
+      GTS_DB_TYPE: sqlite
+      GTS_DB_ADDRESS: /gotosocial/storage/sqlite.db
+      GTS_ACCOUNTS_REGISTRATION_OPEN: "false"   # the bot is the only account
+      GTS_LETSENCRYPT_ENABLED: "false"          # the proxy does TLS
+      GTS_TRUSTED_PROXIES: "172.16.0.0/12,192.168.0.0/16,10.0.0.0/8"   # the proxy, on Docker's network
+      GTS_INSTANCE_LANGUAGES: en
+      GTS_LANDING_PAGE_USER: ${MASTODON_BOT_USERNAME:-top25}
+      TZ: UTC
+    expose:
+      - 8080                           # reached only through the proxy and by the bot
+    volumes:
+      - ./gotosocial/start.sh:/start.sh:ro,z
+      - gotosocial:/gotosocial/storage
+
+  mastodon-bot:
+    build: ./mastodon-bot
+    container_name: "mastodon-bot"
+    restart: "unless-stopped"
+    profiles: ["mastodon"]
+    environment:
+      GOTOSOCIAL_URL: http://gotosocial:8080
+      RANKINGS_URL: http://app:8080/api/v1/rankings?limit=10
+      SITE_URL: ${MASTODON_BOT_SITE_URL:-https://www.therealncaaft25.com/}
+      SCHEDULE: "0 9 * * 1"            # Mondays 09:00 ...
+      SCHEDULE_TZ: America/New_York    # ... Eastern, after the Elo update
+      MASTODON_BOT_EMAIL: ${MASTODON_BOT_EMAIL:-}
+      MASTODON_BOT_PASSWORD: ${MASTODON_BOT_PASSWORD:-}
+    volumes:
+      - mastodon-bot:/data             # the bot's access token
+    depends_on:
+      app:
+        condition: service_started
+      gotosocial:
+        condition: service_started
+
 volumes:
   dbdata:
   letsencrypt:
   certbot-webroot:
   tls-certs:
+  gotosocial:
+  mastodon-bot:

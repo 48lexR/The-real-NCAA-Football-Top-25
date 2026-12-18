@@ -1,6 +1,7 @@
 # The site itself, included by the server block of https.conf and http.conf:
-# the static site from /usr/share/nginx/html, /api/ forwarded to the app, and
-# team logos from ncaa-api through a local cache.
+# the static site from /usr/share/nginx/html, /api/ forwarded to the app,
+# team logos from ncaa-api through a local cache, and GoToSocial's public
+# paths when the Mastodon bot is on.
 
 # Browsers remember to use HTTPS for this site for a year, even if someone
 # types or follows an http:// link. Empty (so not sent) over plain HTTP.
@@ -42,6 +43,10 @@ location ~ "^/logos/(?<logo_slug>[a-z0-9-]{1,100})\.svg$" {
     # add_header in a location replaces the server's, so repeat HSTS here.
     add_header Strict-Transport-Security $hsts always;
 }
+
+# GoToSocial (the Mastodon bot's server) when the "mastodon" profile is on;
+# an empty file otherwise. Written by start.sh from gotosocial.inc.
+include /etc/nginx/gotosocial-active.inc;
 
 # Any other /logos/ path is not a logo.
 location /logos/ {

@@ -27,6 +27,30 @@ TLS is off by default: with DOMAINS empty in `.env` (as in `.env.example`), the 
 
 To turn TLS on for a public deployment, set DOMAINS and LETSENCRYPT_EMAIL in `.env` and restart (`docker compose up -d`). The proxy then serves HTTPS with a Let's Encrypt certificate and redirects HTTP to HTTPS. Start with `LETSENCRYPT_STAGING=1`, and switch to 0 once it works. To turn TLS off again, empty DOMAINS and restart.
 
+### Mastodon bot
+
+The bot is off by default. When it is on, it posts the top 10 teams (from `/api/v1/rankings?limit=10`) every Monday at 09:00 Eastern, with a link to https://www.therealncaaft25.com/. It posts from an account on the project's own [GoToSocial](https://gotosocial.org/) server, which federates with Mastodon. The account is served from the site's own domain, so its handle is `@top25@<your domain>`, and anyone on Mastodon can follow it.
+
+To turn it on, set these in `.env` and run `docker compose up -d`:
+
+``` sh
+COMPOSE_PROFILES=mastodon
+SOCIAL_HOST=therealncaaft25.com      # the domain in the handle; one of DOMAINS
+MASTODON_BOT_EMAIL=bot@example.com
+MASTODON_BOT_PASSWORD=<a long random password>
+```
+
+The bot's account is created on first start, and the bot signs in with it. **SOCIAL_HOST can't be changed once the server has federated**, so choose it before turning the bot on for real. Federation needs TLS (see above). Without TLS, everything works on http://localhost/@top25 but other servers can't reach it.
+
+To see the next post without posting it, or to post now:
+
+``` sh
+docker compose run --rm mastodon-bot node index.js --dry-run
+docker compose run --rm mastodon-bot node index.js --once
+```
+
+To turn it off, empty COMPOSE_PROFILES and run `docker compose up -d --remove-orphans`. The account and its posts stay in the `gotosocial` volume.
+
 ## Contributing
 
 Please fork this repository and create a new branch for the features you want to add. Pull requests targeting the main branch will not be reviewed. 

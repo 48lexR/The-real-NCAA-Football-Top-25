@@ -5,6 +5,9 @@
 #                    certificate; reloads nginx whenever that certificate
 #                    changes (polling, so certbot needs no access to Docker).
 #   DOMAINS empty -> conf/http.conf: plain HTTP for local development.
+#
+# COMPOSE_PROFILES containing "mastodon" also sends GoToSocial's public
+# paths to the gotosocial container (conf/gotosocial.inc).
 
 set -eu
 
@@ -35,6 +38,16 @@ else
   echo "[proxy] DOMAINS is empty: TLS off, serving plain HTTP on port 80 (local development only)"
   cp /etc/nginx/site/http.conf /etc/nginx/conf.d/default.conf
 fi
+
+# GoToSocial's routes (the Mastodon bot) only when its Compose profile is on.
+# Otherwise those paths stay with the static site and answer 404.
+case ",${COMPOSE_PROFILES:-}," in
+  *,mastodon,*)
+    echo "[proxy] Mastodon bot on: forwarding fediverse paths to GoToSocial"
+    cp /etc/nginx/site/gotosocial.inc /etc/nginx/gotosocial-active.inc ;;
+  *)
+    : > /etc/nginx/gotosocial-active.inc ;;
+esac
 
 # The image's own entrypoint, unchanged.
 exec /docker-entrypoint.sh nginx -g 'daemon off;'

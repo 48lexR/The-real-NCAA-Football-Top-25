@@ -1,0 +1,16 @@
+{
+  "name": "mastodon-bot",
+  "version": "1.0.0",
+  "description": "Weekly Mastodon bot that posts the real NCAA top 10",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "once": "node index.js --once",
+    "test": "node --test"
+  },
+  "author": "cage",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "croner": "^11.1.0"
+  }
+}
