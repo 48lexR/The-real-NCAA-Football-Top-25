@@ -2,7 +2,7 @@
 
 ## NCAA-API
 
-Provided under the MIT lisence by henrygd on github.
+Provided under the MIT license by henrygd on github. You can find it [here](https://github.com/henrygd/ncaa-api). Please support him and the work that he does.
 
 ## MariaDB database
 
@@ -66,4 +66,4 @@ Off by default: the gotosocial and mastodon-bot services are in the "mastodon" C
 
 GoToSocial is a small ActivityPub server, kept in SQLite in the gotosocial volume. Its host is SOCIAL_HOST (default: the first of DOMAINS, or localhost), and it uses https when TLS is on. gotosocial/start.sh works these out, starts the server, and creates and confirms the bot's account once the server answers. GoToSocial can't run under a subpath, so it shares the site's host. The proxy sends it only the paths other servers and visitors need: /.well-known/webfinger, host-meta and nodeinfo, /nodeinfo/, /users/, /@, /fileserver/ and /assets/ (proxy/conf/gotosocial.inc, included only when the profile is on). Its client API is not exposed, since /api/v1/ belongs to the app.
 
-The bot (mastodon-bot) talks to GoToSocial over the internal network. GoToSocial has no command for issuing access tokens, so the bot gets one through the usual OAuth steps: it registers an app, signs in with the account's email and password, approves the app, and trades the code for a token. The token is kept in the mastodon-bot volume, and the bot only signs in again if it is rejected. On start it marks the account as a bot and sets its profile. Every Monday at 09:00 Eastern, three hours after the Elo update, it fetches /api/v1/rankings?limit=10 from the app and posts the list publicly with a link to the site.
+The bot (mastodon-bot) talks to GoToSocial over the internal network. GoToSocial has no command for issuing access tokens, so the bot gets one through the usual OAuth steps: it registers an app, signs in with the account's email and password, approves the app, and trades the code for a token. The token is kept in the mastodon-bot volume, and the bot only signs in again if it is rejected. On start it marks the account as a bot, unlocks it so follows are accepted without a request (GoToSocial locks new accounts), approves any follow requests left from before, and sets its profile. Its profile picture is mastodon-bot/avatar.png, a 400×400 PNG made from thumbnail.svg (GoToSocial doesn't take SVG avatars); the bot uploads it only when the file has changed, keeping its hash in the mastodon-bot volume. Every Monday at 09:00 Eastern, three hours after the Elo update, it fetches /api/v1/rankings?limit=10 from the app and posts the list publicly with a link to the site.

@@ -18,6 +18,7 @@ const config = {
   // Monday 09:00 Eastern: three hours after the Elo updater's run.
   schedule: process.env.SCHEDULE || '0 9 * * 1',
   scheduleTz: process.env.SCHEDULE_TZ || 'America/New_York',
+  avatar: process.env.AVATAR_FILE || require('node:path').join(__dirname, 'avatar.png'),
 };
 
 const gts = new GoToSocial({
@@ -62,6 +63,9 @@ async function setUp() {
         note: `Every week, the top 10 teams by Elo from ${config.siteUrl}`,
         siteUrl: config.siteUrl,
       });
+      if (await gts.setAvatar(config.avatar)) console.log('Uploaded the profile picture');
+      const accepted = await gts.acceptFollowRequests();
+      if (accepted) console.log(`Accepted ${accepted} pending follow request(s)`);
       console.log(`Signed in as @${account.acct}`);
       return;
     } catch (err) {

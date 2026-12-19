@@ -9,6 +9,7 @@
 // trade the code for a token. The token is cached on disk, so this happens
 // once rather than on every start.
 
+const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -135,14 +136,61 @@ class GoToSocial {
     return text ? JSON.parse(text) : null;
   }
 
-  // Marks the account as a bot and points its profile at the site.
+  // Marks the account as a bot, unlocks it (so follows are accepted
+  // without a request; GoToSocial locks new accounts), and points its
+  // profile at the site.
   updateProfile({ displayName, note, siteUrl }) {
     return this.api('PATCH', '/api/v1/accounts/update_credentials', {
       bot: true,
+      locked: false,
       display_name: displayName,
       note,
       fields_attributes: { 0: { name: 'Website', value: siteUrl } },
     });
+  }
+
+  // Sets the account's avatar from an image file, unless that same file
+  // was the last one uploaded (its hash is kept next to the token), so a
+  // restart doesn't send every follower's server a new picture.
+  async setAvatar(file) {
+    const image = await fs.readFile(file);
+    const hash = crypto.createHash('sha256').update(image).digest('hex');
+    const hashFile = this.tokenFile && path.join(path.dirname(this.tokenFile), 'avatar.sha256');
+    if (hashFile) {
+      try {
+        if ((await fs.readFile(hashFile, 'utf8')).trim() === hash) return false;
+      } catch { /* never uploaded */ }
+    }
+    const form = new FormData();
+    form.append('avatar', new Blob([image], { type: 'image/png' }), path.basename(file));
+    form.append('avatar_description', 'A football with the number 25 over it');
+    const res = await fetch(`${this.baseUrl}/api/v1/accounts/update_credentials`, {
+      method: 'PATCH',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${this.token}` },
+      body: form,
+    });
+    if (!res.ok) {
+      const err = new Error(`Uploading the avatar: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+      err.status = res.status;
+      throw err;
+    }
+    await res.arrayBuffer();
+    if (hashFile) await fs.writeFile(hashFile, hash + '\n');
+    return true;
+  }
+
+  // Approves follow requests that came in while the account was locked.
+  // Returns how many were approved.
+  async acceptFollowRequests() {
+    let accepted = 0;
+    for (;;) {
+      const requests = await this.api('GET', '/api/v1/follow_requests?limit=80');
+      if (!requests?.length) return accepted;
+      for (const account of requests) {
+        await this.api('POST', `/api/v1/follow_requests/${account.id}/authorize`);
+        accepted++;
+      }
+    }
   }
 
   post(status) {
