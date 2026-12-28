@@ -60,9 +60,10 @@ Please fork this repository and create a new branch for the features you want to
 The following planned features are listed in no particular order.
 
 1. A head-to-head page that calculates the likelihood of one team beating another at any given time. 
-2. Add a redis cache
+2. Add a redis cache (to cache API calls)
 3. A conference-by-conference visualization of Elo distribution.
-4. A "biggest upsets" page that shows the greatest upsets (by Elo) for each given year.
+4. A team selection page
+5. A "biggest upsets" (by Elo) page
 
 ## Added features
 * Add a scoreboard with Elos and likelihoods
