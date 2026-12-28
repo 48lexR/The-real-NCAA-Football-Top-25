@@ -68,6 +68,8 @@ The following planned features are listed in no particular order.
 ## Added features
 * Add a scoreboard with Elos and likelihoods
   * Added: Dec 15, 2026
+* Added a head-to-head page
+  * Added: Dec. 27, 2026
 
 ## Known Issues
 
