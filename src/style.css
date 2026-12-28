@@ -309,3 +309,18 @@ footer {
     font-size: 0.75rem;
   }
 }
+
+/* --- Head-to-head ---------------------------------------------------------- */
+
+.head-to-head-picker {
+  margin: 1rem 0;
+}
+
+.head-to-head-picker select {
+  max-width: 100%;
+}
+
+.head-to-head-picker > button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}

@@ -45,12 +45,14 @@ create_account() {
   # The list prints a table with the username in the first column.
   if "$GTS" admin account list 2>/dev/null | awk '{print $1}' | grep -qx "$username"; then
     log "account @$username exists"
-  elif "$GTS" admin account create --username "$username" \
-         --email "$MASTODON_BOT_EMAIL" --password "$MASTODON_BOT_PASSWORD" >/dev/null 2>&1 \
-       && "$GTS" admin account confirm --username "$username" >/dev/null 2>&1; then
+  elif out=$("$GTS" admin account create --username "$username" \
+               --email "$MASTODON_BOT_EMAIL" --password "$MASTODON_BOT_PASSWORD" 2>&1) \
+       && out=$("$GTS" admin account confirm --username "$username" 2>&1); then
     log "created account @$username"
   else
-    log "ERROR: creating @$username failed. Is MASTODON_BOT_PASSWORD long enough? Try by hand:"
+    # GoToSocial's own reason, minus its startup noise.
+    printf '%s\n' "$out" | grep -iE 'error|fail|insecure|password|email' | tail -n 5 | while IFS= read -r line; do log "  $line"; done
+    log "ERROR: creating @$username failed (reason above). Is MASTODON_BOT_PASSWORD long enough? Try by hand:"
     log "  docker compose exec gotosocial /gotosocial/gotosocial admin account create --username $username --email ... --password ..."
   fi
 }

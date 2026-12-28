@@ -3,7 +3,7 @@ services:
   proxy:
     image: "nginx:alpine"
     container_name: "proxy"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     ports:
       - 80:80      # TLS on: Let's Encrypt checks + redirect to HTTPS. TLS off: the site.
       - 443:443    # TLS on only
@@ -26,7 +26,7 @@ services:
   certbot:
     image: "certbot/certbot:v5.11.0"
     container_name: "certbot"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     entrypoint: ["/bin/sh", "/certbot-entrypoint.sh"]
     environment:
       DOMAINS: ${DOMAINS:-}            # empty = TLS off; this container then idles
@@ -47,7 +47,7 @@ services:
   app:
     build: ./app
     container_name: "app"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     environment:
       PORT: 8080
       DB_HOST: database
@@ -67,7 +67,7 @@ services:
   elo-updater:
     build: ./updater
     container_name: "elo-updater"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     environment:
       NCAA_API_URL: http://ncaa-api:3000
       SCHEDULE: "0 6 * * 1"            # Mondays 06:00 ...
@@ -87,7 +87,7 @@ services:
   database:
     image: "mariadb"
     container_name: "database"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     expose:
       - 3306
     environment:
@@ -110,7 +110,7 @@ services:
   ncaa-api:
     image: 'henrygd/ncaa-api'
     container_name: 'ncaa-api'
-    restart: 'unless-stopped'
+    # restart: 'unless-stopped'
     # Not published on the host: only the updater, the app and the proxy use it, over
     # the internal network. A published port would bypass HTTPS.
     expose:
@@ -123,7 +123,7 @@ services:
   gotosocial:
     image: "superseriousbusiness/gotosocial:0.22.6"
     container_name: "gotosocial"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     profiles: ["mastodon"]
     entrypoint: ["/bin/sh", "/start.sh"]   # sets host/protocol, creates the bot's account
     environment:
@@ -149,7 +149,7 @@ services:
   mastodon-bot:
     build: ./mastodon-bot
     container_name: "mastodon-bot"
-    restart: "unless-stopped"
+    # restart: "unless-stopped"
     profiles: ["mastodon"]
     environment:
       GOTOSOCIAL_URL: http://gotosocial:8080

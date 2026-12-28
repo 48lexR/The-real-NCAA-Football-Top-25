@@ -180,7 +180,8 @@ const NAV_LINKS = [
   { name: 'What is this?', href: 'about.html' },
   { name: 'Contact Information', href: 'contact.html' },
     { name: 'Privacy Policy', href: 'privacy.html' },
-    { name: 'Scoreboard', href: 'scoreboard.html' }
+    { name: 'Scoreboard', href: 'scoreboard.html' },
+    { name: 'Head-to-Head', href: 'head-to-head.html' }
 ];
 
 // Builds the same menu on every page, marking the page you're on.
@@ -453,8 +454,159 @@ const initScoreboard = () => {
   show(fromUrl());
 };
 
+// ---------------------------------------------------------------------------
+// Head-to-head (head-to-head.html)
+// ---------------------------------------------------------------------------
+const TEAMS_URL = '/api/v1/teams';
+const teamsByYear = new Map(); // season -> promise of its teams, so each is fetched once
+
+const fetchTeams = (year) => {
+  if (!teamsByYear.has(year)) {
+    const request = fetch(`${TEAMS_URL}?year=${year}`).then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    });
+    request.catch(() => teamsByYear.delete(year)); // failures aren't kept, so it can be retried
+    teamsByYear.set(year, request);
+  }
+  return teamsByYear.get(year);
+};
+
+// E(A) = 1 / (1 + 10^((R(B) - R(A)) / 400)); must match app/scoreboard.js.
+const winProbability = (eloA, eloB) => 1 / (1 + 10 ** ((eloB - eloA) / 400));
+
+// One team's season and team menus. The season decides which teams are listed.
+const teamPicker = (id, onError) => {
+  const seasonSelect = document.getElementById(`${id}-season`);
+  const teamSelect = document.getElementById(id);
+  const last = currentSeason();
+  let teams = [];
+  let latest = 0; // drops responses that arrive after a newer request
+
+  for (let year = last; year >= FIRST_SEASON; year--) {
+    seasonSelect.append(new Option(String(year), String(year)));
+  }
+
+  // Lists the season's teams and selects one by name: ids differ between seasons.
+  const fill = async (name) => {
+    const request = ++latest;
+    teams = [];
+    teamSelect.disabled = true;
+    teamSelect.replaceChildren(new Option('Loading…', ''));
+    try {
+      const loaded = await fetchTeams(Number(seasonSelect.value));
+      if (request !== latest) return;
+      teams = loaded;
+    } catch (err) {
+      if (request !== latest) return;
+      console.error('Failed to load teams:', err);
+      teamSelect.replaceChildren(new Option('Unavailable', ''));
+      onError();
+      return;
+    }
+    teamSelect.replaceChildren(
+      new Option(teams.length ? 'Choose a team' : 'No teams this season', ''),
+      ...teams.map((t) => new Option(t.name, String(t.id))),
+    );
+    teamSelect.value = String(teams.find((t) => t.name === name)?.id ?? '');
+    teamSelect.disabled = false;
+  };
+
+  const selected = () => teams.find((t) => String(t.id) === teamSelect.value) ?? null;
+
+  let wanted = ''; // the team to keep when the season changes
+  teamSelect.addEventListener('change', () => { wanted = selected()?.name ?? ''; });
+  seasonSelect.addEventListener('change', () => fill(wanted));
+
+  return {
+    selected,
+    set: (year, name) => {
+      seasonSelect.value = String(year >= FIRST_SEASON && year <= last ? year : last);
+      wanted = name;
+      return fill(name);
+    },
+    // Tries again if the last load failed.
+    retry: () => (teamSelect.disabled ? fill(wanted) : undefined),
+  };
+};
+
+// The scoreboard's card, with each team's season in place of Home/Away.
+const matchupCard = (a, b) => {
+  // B's percentage is what A's leaves, so the two always add up to 100%.
+  const pctA = Math.round(winProbability(a.elo, b.elo) * 100);
+
+  const column = (team, side, favorite) => {
+    const node = el('div', `sb-team ${side}${favorite ? ' favorite' : ''}`);
+    node.append(teamLogo(team.slug), el('span', 'sb-name', team.name));
+    if (team.conference) node.append(el('span', 'sb-conference', conferenceName(team.conference)));
+    node.append(el('span', 'tag', String(team.year)));
+    return node;
+  };
+
+  const chance = statRow('To win', `${pctA}%`, `${100 - pctA}%`, 'sb-chance');
+  if (pctA !== 50) chance.classList.add(pctA > 50 ? 'away-favored' : 'home-favored');
+  const center = el('div', 'sb-center');
+  center.append(chance, statRow('Elo', a.elo.toFixed(0), b.elo.toFixed(0)));
+
+  const card = el('article', 'game');
+  card.append(column(a, 'away', a.elo > b.elo), center, column(b, 'home', b.elo > a.elo));
+  return card;
+};
+
+const initHeadToHead = () => {
+  const content = document.getElementById('content');
+  const onError = () => showMessage(content, 'Teams are unavailable right now. Wait a moment, then press Go to try again.');
+  const pickerA = teamPicker('team-a', onError);
+  const pickerB = teamPicker('team-b', onError);
+  let latest = 0; // drops a view that finishes loading after a newer one
+
+  const render = () => {
+    const a = pickerA.selected();
+    const b = pickerB.selected();
+    if (!a || !b) return false;
+    if (a.id === b.id) showMessage(content, 'Choose two different teams, or the same team in two seasons.');
+    else content.replaceChildren(matchupCard(a, b));
+    return true;
+  };
+
+  // The address bar holds the matchup (?a=Georgia&ay=2025&b=Texas&by=2024),
+  // so links can be shared and back/forward move between matchups.
+  const show = async () => {
+    const request = ++latest;
+    const params = new URLSearchParams(location.search);
+    content.replaceChildren();
+    await Promise.all([
+      pickerA.set(Number(params.get('ay')), params.get('a') ?? ''),
+      pickerB.set(Number(params.get('by')), params.get('b') ?? ''),
+    ]);
+    if (request === latest) render();
+  };
+
+  document.getElementById('head-to-head-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const request = ++latest;
+    await Promise.all([pickerA.retry(), pickerB.retry()]);
+    if (request !== latest) return;
+    if (!render()) {
+      // A failed load has already shown its own message.
+      if (!document.querySelector('#head-to-head-form select:disabled')) showMessage(content, 'Choose two teams, then press Go.');
+      return;
+    }
+    const a = pickerA.selected();
+    const b = pickerB.selected();
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ a: a.name, ay: a.year, b: b.name, by: b.year });
+    if (url.href !== location.href) history.pushState(null, '', url);
+  });
+
+  window.addEventListener('popstate', show);
+  show();
+};
+
 loadNavbar();
 // Only the home page has the rankings form.
 if (document.getElementById('season-form')) init();
 // Only the scoreboard page has the scoreboard.
 if (document.getElementById('scoreboard-form')) initScoreboard();
+// Only the head-to-head page has the matchup form.
+if (document.getElementById('head-to-head-form')) initHeadToHead();
